@@ -1,169 +1,230 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Phone VR – hand gesture HUD</title>
-<meta name="claude:search" content="A phone-based VR and AR heads-up display that shows the back camera feed with floating app panels. You control it with hand gestures: pinch to click and hold an open palm to open a circular app menu. Panels include YouTube, Spotify, a demo stock chart and a clock, with a split-screen mode for a Cardboard-style headset. Similar to a passthrough mixed-reality launcher.">
-
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Phone AR Desk</title>
 <style>
-html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#fff;touch-action:none}
-canvas{position:fixed;inset:0;width:100%;height:100%}
-video{display:none}
-#start{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 40%,#1d1840,#05040c)}
-#start h1{margin:0;font-size:28px;font-weight:700}
-#start p{margin:0;max-width:34ch;line-height:1.5;color:#c9c4ef}
-button{font:600 16px system-ui,sans-serif;border:0;border-radius:14px;padding:13px 22px;background:#8b7cff;color:#fff}
-#bar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:10px;z-index:6;display:flex;gap:8px}
-#bar button{padding:9px 13px;font-size:14px;background:rgba(20,18,40,.6);backdrop-filter:blur(8px)}
-#status{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:6;font-size:13px;color:#d8d4ff;background:rgba(20,18,40,.6);padding:6px 10px;border-radius:10px}
-.fr{position:fixed;z-index:4;display:flex;flex-direction:column;background:rgba(15,14,30,.85);border-radius:0 0 14px 14px;overflow:hidden}
-.fr input{border:0;padding:5px 9px;font:12px system-ui,sans-serif;background:#26233f;color:#fff;outline:none}
-.fr iframe{flex:1;border:0;width:100%}
-.vr .fr input{display:none}
-.fr .bar{display:flex}.fr .bar input{flex:1}
-.fr .bk{padding:4px 12px;border-radius:0;font-size:13px;background:#3a3560}
-.fr .grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;padding:8px;align-content:start;font-size:13px}
-.fr .grid div{cursor:pointer}.fr .grid img{width:100%;border-radius:8px;display:block}.fr .grid p{grid-column:1/-1;margin:8px;line-height:1.5}
+:root{--op:.9;--c:#4fd8f0}
+*{box-sizing:border-box;margin:0;font-family:system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
+html,body{height:100%;overflow:hidden;background:#000;touch-action:none}
+#cam,#hc{position:fixed;inset:0;width:100%;height:100%}
+#cam{object-fit:cover}#hc{z-index:50;pointer-events:none}
+button{background:#3a3a3ee6;border:0;border-radius:20px;padding:9px 13px;font-size:13px}
+button.hot{background:var(--c);color:#000}
+.w{position:fixed;left:0;top:0;width:380px;padding:10px;border-radius:18px;background:rgb(28 28 32/var(--op));will-change:transform}
+.w.off{display:none}
+.tools{position:absolute;right:0;top:-44px;display:flex;gap:6px}
+.tools button{width:38px;height:38px;padding:0;font-size:19px}
+.bar{height:5px;width:90px;border-radius:3px;background:#aaa;margin:8px auto 0}
+.row{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;justify-content:center}
+.row button{padding:8px 10px}
+#screen{aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}
+iframe{width:100%;height:100%;border:0;pointer-events:none}
+.touch iframe{pointer-events:auto}
+#cards{display:flex;gap:6px;overflow:hidden;margin-top:8px}
+#cards button{padding:0;border-radius:8px;overflow:hidden;width:31.5%;flex:none}
+#cards img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
+input{width:100%;margin-top:8px;padding:9px;border-radius:10px;border:0;background:#fff2;user-select:text;-webkit-user-select:text}
+.w.full{width:min(100vw - 110px,(100vh - 110px)*1.78);z-index:5}
+.full #cards,.full input,.full .tools,.full .bar{display:none}
+#side{position:fixed;right:calc(8px + env(safe-area-inset-right));top:0;bottom:0;z-index:20;display:flex;flex-direction:column;justify-content:center;gap:8px;align-items:flex-end}
+#side input{width:90px;margin:0}
+#menu{position:fixed;left:50%;top:50%;z-index:30;display:none}
+#menu button{position:absolute;width:82px;height:82px;margin:-41px;border-radius:50%;background:rgb(28 28 32/var(--op))}
+#toast{position:fixed;left:50%;top:10px;transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:20px;z-index:40;font-size:13px;opacity:0;transition:.3s;pointer-events:none}
+#start{position:fixed;inset:0;z-index:60;background:#111418;display:grid;place-content:center;text-align:center;gap:14px;padding:20px}
+#start button{background:var(--c);color:#000;font-size:20px;padding:14px 40px}
+p{font-size:13px;line-height:1.7}b{color:var(--c)}
 </style></head><body>
-<video id="cam" playsinline muted></video>
-<canvas id="c"></canvas>
-<div id="bar"><button id="menuBtn">Menu</button><button id="fsBtn">Full screen</button><button id="vrBtn">VR mode</button></div>
-<div id="status">Starting…</div>
-<div id="start">
-<h1>Phone VR</h1>
-<p>Use your back camera, then pinch thumb and index finger to click. Hold an open palm to open the app menu.</p>
-<button id="go">Start camera</button>
+<video id="cam" playsinline muted autoplay></video>
+
+<div class="w" id="yt" data-name="YouTube">
+ <div id="screen"><div id="player"></div></div>
+ <div class="row">
+  <button data-a="back">-10s</button><button data-a="play">Play/Pause</button><button data-a="fwd">+10s</button>
+  <button data-a="touch">Touch</button><button data-a="sound">Sound</button>
+  <button data-a="big">Bigger</button><button data-a="small">Smaller</button><button data-a="full">Full screen</button>
+ </div>
+ <div id="cards"></div>
+ <input id="link" placeholder="Paste a YouTube link">
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js"></script>
-<script>
-const cv=document.getElementById('c'),ctx=cv.getContext('2d'),cam=document.getElementById('cam'),st=document.getElementById('status');
-let W,H,vr=false,hand=null,pinch=false,wasPinch=false,palmT=0,menu=null,hover=null,cur=null,drag=null,closing=null,busy=false,ready=false,lastSend=0,openNow=false,pc=0;
-const sc=document.createElement('canvas'),sx=sc.getContext('2d');
-const panels=[];
-const ITEMS=[{k:'yt',l:'YouTube',c:'#ff3b30',i:'▶'},{k:'sp',l:'Spotify',c:'#1db954',i:'♫'},{k:'st',l:'Stocks',c:'#0a84ff',i:'↗'},{k:'cl',l:'Clock',c:'#ff9f0a',i:'◷'},{k:'vr',l:'VR mode',c:'#8b7cff',i:'◎'},{k:'x',l:'Close all',c:'#5a5870',i:'✕'}];
-const NAMES={yt:'YouTube',sp:'Spotify',st:'Stocks (demo data)',cl:'Clock'};
-const TICK={NIFTY:[],RELIANCE:[],TCS:[]};
-for(const k in TICK){let v=100;for(let i=0;i<60;i++){v+=(Math.random()-.48)*2;TICK[k].push(v)}}
-setInterval(()=>{for(const k in TICK){const a=TICK[k];a.push(a[a.length-1]+(Math.random()-.48)*2);a.shift()}},600);
+<div class="w" id="help" data-name="Controls" style="width:300px"><h4>Hand controls</h4>
+ <p><b>Point</b> and hold on a button to click.<br><b>Pinch</b> to click.<br><b>Pinch and hold</b> a window to move it. Move your hand closer or away to change depth.<br><b>Both hands pinching</b> resize a window.<br><b>Open palm</b> held still opens the menu.</p></div>
+<div class="w" id="clock" data-name="Clock" style="width:220px;text-align:center"><h1 id="time"></h1><p id="date"></p></div>
 
-function resize(){const d=Math.min(devicePixelRatio||1,1.25);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
-addEventListener('resize',resize);resize();
-const eyes=()=>vr?[[0,0,W/2,H],[W/2,0,W/2,H]]:[[0,0,W,H]];
+<div id="side"><button data-a="menu">Menu</button><button data-a="sound">Sound</button><button data-a="center">Recenter</button><button data-a="reset">Reset layout</button><input id="op" type="range" min="0.4" max="1" step="0.05" aria-label="Window opacity"></div>
+<div id="menu"></div><div id="toast"></div><canvas id="hc"></canvas>
+<div id="start"><h2>Phone AR Desk</h2><p>Turn your phone sideways, then allow camera and motion.</p><button id="go">Start</button></div>
+
+<script type="module">
+const $=s=>document.querySelector(s),cam=$('#cam'),cv=$('#hc'),g=cv.getContext('2d'),wins=[...document.querySelectorAll('.w')];
+const KEY='ardesk1',BBB='aqz-KE-bpKQ',DEF={yt:{y:-8,p:0,s:1,open:1},help:{y:32,p:6,s:.9,open:1},clock:{y:25,p:-18,s:.9,open:1}};
+let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch{}
+const S=Object.assign({op:.9,vid:BBB,rec:[]},saved);S.w=Object.assign(structuredClone(DEF),S.w);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+let W,H,tt;const resize=()=>{W=cv.width=innerWidth;H=cv.height=innerHeight};resize();addEventListener('resize',resize);
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>t.style.opacity=0,2500)};
+
+/* gyroscope: camera yaw, pitch and roll */
+const R=Math.PI/180,raw={y:0,p:0,r:0},view={y:0,p:0,r:0};let base=null;
+const wrap=a=>((a%360)+540)%360-180;
+addEventListener('deviceorientation',e=>{
+ if(e.beta==null)return;
+ const a=e.alpha*R,b=e.beta*R,c=e.gamma*R,o=(screen.orientation?.angle??window.orientation??0)*R;
+ const fx=-(Math.cos(a)*Math.sin(c)+Math.sin(a)*Math.sin(b)*Math.cos(c)),fy=-(Math.sin(a)*Math.sin(c)-Math.cos(a)*Math.sin(b)*Math.cos(c)),fz=-Math.cos(b)*Math.cos(c);
+ const zx=-Math.cos(b)*Math.sin(c),zy=Math.sin(b);
+ raw.y=Math.atan2(fx,fy)/R;raw.p=Math.asin(Math.max(-1,Math.min(1,fz)))/R;
+ raw.r=Math.atan2(zx*Math.cos(o)-zy*Math.sin(o),zx*Math.sin(o)+zy*Math.cos(o))/R;
+ if(base==null){base=raw.y;view.p=raw.p}
+});
+
+/* YouTube */
+let yt,ready=false,unlocked=false;
+window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('player',{videoId:S.vid,width:'100%',height:'100%',
+ playerVars:{autoplay:1,mute:1,playsinline:1,controls:0,rel:0},
+ events:{onReady:()=>{ready=true;if(S.w.yt.open)yt.playVideo();else yt.pauseVideo()},onError:()=>toast('This video cannot be embedded. Pick another.')}})};
+function cards(){$('#cards').replaceChildren(...[...new Set([...S.rec,BBB,'eRsGyueVLvQ','R6MlUcmOul8'])].slice(0,3).map(id=>{
+ const b=document.createElement('button'),i=new Image();i.src=`https://i.ytimg.com/vi/${id}/mqdefault.jpg`;i.alt='Play video';b.dataset.v=id;b.append(i);return b}))}
+function load(id){S.vid=id;S.rec=[id,...S.rec.filter(x=>x!==id)].slice(0,3);if(ready)yt.loadVideoById(id);save();cards()}
+$('#link').addEventListener('change',e=>{const m=e.target.value.match(/(?:v=|youtu\.be\/|shorts\/|live\/|embed\/)([\w-]{11})/);if(m){load(m[1]);e.target.value='';e.target.blur()}else toast('That is not a YouTube link')});
+
+/* windows */
+for(const w of wins){
+ w.insertAdjacentHTML('afterbegin','<div class="tools"><button data-a="small">−</button><button data-a="big">+</button><button data-a="close">×</button></div>');
+ w.insertAdjacentHTML('beforeend','<div class="bar"></div>');
+}
+function show(w,on){S.w[w.id].open=on?1:0;w.classList.toggle('off',!on);if(w.id==='yt'&&ready)on?yt.playVideo():yt.pauseVideo();save()}
+wins.forEach(w=>w.classList.toggle('off',!S.w[w.id].open));
+const menu=$('#menu');
+[...wins,null].forEach((w,i)=>{const b=document.createElement('button');
+ if(w){const a=i/wins.length*6.283-1.571;b.textContent=w.dataset.name;b.dataset.app=w.id;b.style.left=Math.cos(a)*110+'px';b.style.top=Math.sin(a)*110+'px'}
+ else{b.textContent='Close';b.dataset.a='shut'}menu.append(b)});
+
+function act(b,real){
+ const w=b.closest('.w'),a=b.dataset.a;
+ if(b.dataset.v)return load(b.dataset.v);
+ if(b.dataset.app){const t=$('#'+b.dataset.app),s=S.w[t.id];s.y=wrap(raw.y-(base??0));s.p=view.p;show(t,true);menu.style.display='none';return}
+ if(a==='menu')menu.style.display=menu.style.display==='block'?'none':'block';
+ if(a==='shut')menu.style.display='none';
+ if(a==='close')show(w,false);
+ if(a==='big'||a==='small'){const s=S.w[w.id];s.s=Math.max(.4,Math.min(2.5,s.s+(a==='big'?.15:-.15)));save()}
+ if(a==='center'){base=raw.y;toast('Recentered')}
+ if(a==='reset'){S.w=structuredClone(DEF);wins.forEach(x=>show(x,true));base=raw.y;toast('Layout reset')}
+ if(a==='full')w.classList.toggle('full');
+ if(a==='touch'){w.classList.toggle('touch');toast(w.classList.contains('touch')?'Finger touch on video: on':'Finger touch on video: off')}
+ if(!ready)return;
+ if(a==='back'||a==='fwd')yt.seekTo(Math.max(0,yt.getCurrentTime()+(a==='fwd'?10:-10)),true);
+ if(a==='play')yt.getPlayerState()===1?yt.pauseVideo():yt.playVideo();
+ if(a==='sound'){
+  if(real){const m=!unlocked||yt.isMuted();unlocked=true;m?(yt.unMute(),yt.setVolume(100),yt.playVideo()):yt.mute()}
+  else if(unlocked)yt.isMuted()?yt.unMute():yt.mute();
+  else toast('Tap Sound once with your finger first')}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id!=='go')act(b,e.isTrusted)});
+const op=$('#op');op.value=S.op;(op.oninput=()=>{S.op=+op.value;document.documentElement.style.setProperty('--op',S.op);save()})();
+
+/* hands */
+let hands=[],lm,lastDet=0,gap=36,cost=20,lastT=-1,duo=null;const state={};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-function toView(l,ew,eh){const vw=cam.videoWidth||1,vh=cam.videoHeight||1,s=Math.max(ew/vw,eh/vh);return{x:(l.x*vw*s+(ew-vw*s)/2)/ew,y:(l.y*vh*s+(eh-vh*s)/2)/eh}}
-
-const hands=new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${f}`});
-hands.setOptions({maxNumHands:1,modelComplexity:1,minDetectionConfidence:.6,minTrackingConfidence:.5});
-hands.onResults(r=>{if(!ready){ready=true;st.textContent='Show your hand to the camera'}hand=r.multiHandLandmarks&&r.multiHandLandmarks[0]||null;if(hand)openNow=gestures(hand);st.textContent=hand?'Pinch on a window to grab it':'Show your hand to the camera'});
-
-function gestures(L){const s=dist(L[0],L[9]),pr=Math.hypot(L[4].x-L[8].x,L[4].y-L[8].y,L[4].z-L[8].z)/s,raw=pinch?pr<.5:pr<.33;if(raw!==pinch){if(++pc>=2){pinch=raw;pc=0}}else pc=0;
-return pr>.6&&[8,12,16,20].every(i=>dist(L[i],L[0])>dist(L[i-2],L[0])*1.12)}
-
-function itemPos(k,ew,eh){const m=Math.min(ew,eh),R=.24*m,a=-Math.PI/2+k*2*Math.PI/ITEMS.length;return{x:menu.x*ew+Math.cos(a)*R,y:menu.y*eh+Math.sin(a)*R,r:.06*m}}
-
-function act(k){
- if(k==='vr')return setVR(!vr);
- if(k==='x'){panels.splice(0).forEach(p=>{p.el&&p.el.remove();p.tw&&p.tw.remove()});return}
- if(panels.some(p=>p.k===k))return;
- const n=panels.length,y=k==='yt',p={k,x:y?.05:.06+n*.05,y:y?.06:.1+n*.06,w:y?.9:.44,h:k==='cl'?.22:y?.86:.36};
- if(k==='yt'||k==='sp')p.el=frame(k);panels.push(p);
+function detect(now){
+ if(!lm||now-lastDet<gap||cam.currentTime===lastT||cam.readyState<2)return;
+ lastDet=now;lastT=cam.currentTime;
+ const t=performance.now(),res=lm.detectForVideo(cam,now);
+ cost=cost*.9+(performance.now()-t)*.1;if(cost>45&&gap<66){gap=66;toast('Lite mode on')}
+ const k=Math.max(W/cam.videoWidth,H/cam.videoHeight),vw=cam.videoWidth*k,vh=cam.videoHeight*k;
+ const seen=new Set();
+ hands=res.landmarks.map((pts,i)=>{
+  let id=res.handednesses[i][0].categoryName==='Left'?'R':'L';if(seen.has(id))id=id==='R'?'L':'R';seen.add(id);
+  const h=state[id]??={id};
+  h.p=pts.map((q,j)=>{const n={x:(W-vw)/2+q.x*vw,y:(H-vh)/2+q.y*vh},o=h.p?.[j];if(!o)return n;
+   const f=Math.min(.9,.25+dist(n,o)/60);return{x:o.x+(n.x-o.x)*f,y:o.y+(n.y-o.y)*f}});
+  gesture(h,now);return h});
+ for(const id in state)if(!seen.has(id))delete state[id];
+ two();
 }
-function frame(k){const d=document.createElement('div');d.className='fr';
- d.innerHTML=`<div class="bar"><button class="bk">Home</button><input placeholder="${k==='yt'?'Search YouTube or paste a link':'Paste a Spotify link'}"></div><div class="grid"></div><iframe allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
- const inp=d.querySelector('input'),f=d.querySelector('iframe'),g=d.querySelector('.grid'),bk=d.querySelector('.bk');
- const show=v=>{g.style.display=v?'grid':'none';f.style.display=v?'none':'block'};
- const list=async q=>{show(1);let K;try{K=localStorage.getItem('ytkey')}catch(e){}
-  if(!K){g.innerHTML='<p>Tap the search box, paste your YouTube API key and press Go. You only do this once.</p>';return}
-  g.innerHTML='<p>Loading…</p>';
-  const u=q?`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=24&q=${encodeURIComponent(q)}&key=${K}`:`https://www.googleapis.com/youtube/v3/videos?part=snippet&chart=mostPopular&regionCode=IN&maxResults=24&key=${K}`;
-  try{const r=await(await fetch(u)).json();if(r.error)throw r.error;g.innerHTML='';
-   r.items.forEach(it=>{const id=it.id.videoId||it.id,c=document.createElement('div');c.innerHTML=`<img src="${it.snippet.thumbnails.medium.url}" alt=""><span></span>`;c.querySelector('span').textContent=it.snippet.title;
-    c.onclick=()=>{f.src=`https://www.youtube.com/embed/${id}?autoplay=1&mute=0&playsinline=1`;show(0)};g.appendChild(c)})}
-  catch(e){g.innerHTML='<p>Couldn’t load YouTube. Paste your API key again in the search box.</p>'}};
- const load=v=>{let m;
-  if(k==='yt'&&(m=v.match(/[?&]list=([\w-]+)/)))f.src=`https://www.youtube.com/embed/videoseries?list=${m[1]}&autoplay=1&mute=0&playsinline=1`;
-  else if(k==='yt'&&(m=v.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/)))f.src=`https://www.youtube.com/embed/${m[1]}?autoplay=1&mute=0&playsinline=1`;
-  else if(k==='sp'&&(m=v.match(/open\.spotify\.com\/(?:intl-\w+\/)?(track|album|playlist|artist|episode|show)\/(\w+)/)))f.src=`https://open.spotify.com/embed/${m[1]}/${m[2]}`;
-  else if(k==='yt'){if(/^AIza/.test(v)){try{localStorage.setItem('ytkey',v)}catch(e){}inp.value='';list()}else list(v);return}
-  else{inp.value='';inp.placeholder='That link wasn’t recognised – try again';return}
-  show(0);inp.value='';try{localStorage.setItem('link_'+k,v)}catch(e){}};
- inp.onchange=e=>load(e.target.value);
- bk.onclick=()=>list();
- if(k==='yt')list();else{show(0);bk.style.display='none';try{const s=localStorage.getItem('link_'+k);if(s)load(s)}catch(e){}}
- document.body.appendChild(d);return d}
-
-function update(t){
- const[, ,ew,eh]=eyes()[0];
- if(!hand){cur=null;palmT=0;drag=null;pinch=wasPinch=false;return}
- const open=openNow,tip=toView({x:(hand[4].x+hand[8].x)/2,y:(hand[4].y+hand[8].y)/2},ew,eh),palm=toView(hand[9],ew,eh);
- if(cur){const a=Math.min(.6,.15+Math.hypot(tip.x-cur.x,tip.y-cur.y)*5);cur={x:cur.x+(tip.x-cur.x)*a,y:cur.y+(tip.y-cur.y)*a}}else cur=tip;
- if(open&&!menu){palmT=palmT||t;if(t-palmT>700){menu={x:Math.min(.8,Math.max(.2,palm.x)),y:Math.min(.75,Math.max(.25,palm.y))};palmT=0}}else palmT=0;
- const down=pinch&&!wasPinch,up=!pinch&&wasPinch;wasPinch=pinch;
- const cx=cur.x*ew,cy=cur.y*eh;hover=null;
- if(menu){ITEMS.forEach((it,k)=>{const p=itemPos(k,ew,eh);if(Math.hypot(cx-p.x,cy-p.y)<p.r*1.4)hover=it.k});
-  if(down){if(hover)act(hover);menu=null}}
- else if(down&&(window._h=document.elementFromPoint(cx,cy))&&_h.closest&&_h.closest('.grid div,.bk'))_h.closest('.grid div,.bk').click();
- else if(down){for(let i=panels.length-1;i>=0;i--){const p=panels[i],x=p.x*ew,y=p.y*eh,w=p.w*ew,h=p.h*eh;
-  if(cx>x-20&&cx<x+w+20&&cy>y-20&&cy<y+h+20){if(cx>x+w-50&&cy<y+44)closing=p;else drag={p,dx:cur.x-p.x,dy:cur.y-p.y};break}}}
- if(up&&closing){const x=closing.x*ew,y=closing.y*eh,w=closing.w*ew;if(cx>x+w-60&&cy<y+54){closing.el&&closing.el.remove();closing.tw&&closing.tw.remove();panels.splice(panels.indexOf(closing),1)}closing=null}
- if(drag&&pinch){drag.p.x=cur.x-drag.dx;drag.p.y=cur.y-drag.dy}
- if(up)drag=null;
+function gesture(h,now){
+ const p=h.p,size=dist(p[0],p[9])||1,r=dist(p[4],p[8])/size,was=h.pinch;
+ h.size=size;h.pinch=was?r<.45:r<.28;
+ const up=[8,12,16,20].map(i=>dist(p[i],p[0])>dist(p[i-2],p[0])*1.15);
+ h.c=h.pinch?{x:(p[4].x+p[8].x)/2,y:(p[4].y+p[8].y)/2}:p[8];
+ if(h.pinch&&!was){const el=document.elementFromPoint(h.c.x,h.c.y);
+  h.down={t:now,c:{...h.c},b:el?.closest('button'),w:el?.closest('.w:not(.full)'),size}}
+ const d=h.down;
+ if(h.pinch&&d&&!duo){
+  if(!d.drag&&d.w&&now-d.t>350){d.drag=true;d.s={...S.w[d.w.id]};d.from={...h.c};d.size=size}
+  if(d.drag){const s=S.w[d.w.id],ppd=W/65,dx=h.c.x-d.from.x,dy=h.c.y-d.from.y,a=view.r*R;
+   s.y=d.s.y+(dx*Math.cos(a)+dy*Math.sin(a))/ppd;s.p=d.s.p-(dy*Math.cos(a)-dx*Math.sin(a))/ppd;
+   s.s=Math.max(.4,Math.min(2.5,d.s.s*size/d.size))}
+ }
+ if(!h.pinch&&was&&d){if(d.drag)save();else if(d.b&&!d.void&&now-d.t<600&&dist(h.c,d.c)<40)press(h,d.b,now);h.down=null}
+ /* point and hold */
+ const point=!h.pinch&&up[0]&&!up[1]&&!up[2],el=point?document.elementFromPoint(h.c.x,h.c.y)?.closest('button'):null;
+ if(el!==h.over||(h.at&&dist(h.c,h.at)>28)){h.over?.classList.remove('hot');h.over=el;h.t0=now;h.at={...h.c};h.done=false;el?.classList.add('hot')}
+ h.prog=el&&!h.done?Math.min(1,(now-h.t0)/800):0;
+ if(h.prog===1){h.done=true;press(h,el,now)}
+ /* open palm held still */
+ const palm=!h.pinch&&up.every(Boolean)&&dist(p[4],p[5])>size*.55;
+ if(!palm||!h.still||dist(p[9],h.still)>25){h.still=palm?{...p[9]}:null;h.pt=now;h.opened=false}
+ else if(!h.opened&&now-h.pt>900){h.opened=true;menu.style.display='block'}
+}
+function press(h,b,now){if(now-(h.last||0)<600)return;h.last=now;b.classList.add('hot');setTimeout(()=>b.classList.remove('hot'),200);act(b,false)}
+function two(){
+ const [a,b]=hands;
+ if(a?.pinch&&b?.pinch){
+  if(!duo){const w=[a.c,b.c,{x:(a.c.x+b.c.x)/2,y:(a.c.y+b.c.y)/2}].map(c=>document.elementFromPoint(c.x,c.y)?.closest('.w')).find(Boolean);
+   if(w){duo={w,d:dist(a.c,b.c)||1,s:S.w[w.id].s};for(const h of hands)if(h.down){h.down.void=true;h.down.drag=false}}}
+  else S.w[duo.w.id].s=Math.max(.4,Math.min(2.5,duo.s*dist(a.c,b.c)/duo.d));
+ }else if(duo){duo=null;save()}
 }
 
-function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
-function drawPanel(p,ew,eh){
- const x=p.x*ew,y=p.y*eh,w=p.w*ew,h=p.h*eh;
- ctx.fillStyle='rgba(15,14,30,.78)';rr(x,y,w,h,14);ctx.fill();
- ctx.fillStyle=drag&&drag.p===p?'#c4bbff':'rgba(139,124,255,.9)';rr(x,y,w,34,[14,14,0,0]);ctx.fill();
- ctx.fillStyle='#fff';ctx.font='600 14px system-ui';ctx.textBaseline='middle';ctx.fillText(NAMES[p.k],x+12,y+17);ctx.fillText('✕',x+w-26,y+17);
- if(p.k==='cl'){const d=new Date();ctx.font=`700 ${Math.min(h*.38,w*.2)}px system-ui`;ctx.fillText(d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'}),x+14,y+34+(h-34)*.45);
-  ctx.font='14px system-ui';ctx.fillStyle='#c9c4ef';ctx.fillText(d.toDateString(),x+14,y+h-18)}
- else if(p.k==='st'){const ks=Object.keys(TICK),rh=(h-44)/ks.length;ks.forEach((k,i)=>{const a=TICK[k],lo=Math.min(...a),hi=Math.max(...a),ry=y+40+i*rh,up=a[a.length-1]>=a[0];
-  ctx.fillStyle='#fff';ctx.font='600 13px system-ui';ctx.fillText(k,x+12,ry+rh/2);
-  ctx.strokeStyle=up?'#30d158':'#ff453a';ctx.lineWidth=2;ctx.beginPath();
-  a.forEach((v,j)=>{const px=x+w*.36+j/(a.length-1)*(w*.6),py=ry+rh*.85-(v-lo)/(hi-lo||1)*rh*.7;j?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.stroke()})}
- else if(vr&&p.k==='sp'){ctx.fillStyle='#c9c4ef';ctx.font='14px system-ui';ctx.fillText('Plays in normal mode only',x+12,y+h/2)}
+/* draw: real hand pixels above every window, then skeleton */
+const BONES=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];
+const path=(p,ids)=>ids.forEach((i,n)=>n?g.lineTo(p[i].x,p[i].y):g.moveTo(p[i].x,p[i].y));
+function paint(){
+ g.clearRect(0,0,W,H);if(!hands.length)return;
+ g.save();g.lineCap=g.lineJoin='round';g.strokeStyle=g.fillStyle='#000';
+ for(const{p,size}of hands){
+  g.lineWidth=size*.34;for(const f of BONES){g.beginPath();path(p,f);g.stroke()}
+  g.beginPath();path(p,[0,1,2,5,9,13,17]);g.fill();g.stroke();
+  g.lineWidth=size*.75;g.beginPath();g.moveTo(p[0].x,p[0].y);g.lineTo(p[0].x*2.2-p[9].x*1.2,p[0].y*2.2-p[9].y*1.2);g.stroke();
+ }
+ g.globalCompositeOperation='source-in';
+ const k=Math.max(W/cam.videoWidth,H/cam.videoHeight),vw=cam.videoWidth*k,vh=cam.videoHeight*k;
+ g.drawImage(cam,(W-vw)/2,(H-vh)/2,vw,vh);g.restore();
+ for(const h of hands){const p=h.p;
+  g.strokeStyle='#fffc';g.fillStyle='#fff';g.lineWidth=2;
+  for(const f of BONES){g.beginPath();path(p,f);g.stroke()}
+  for(const q of p){g.beginPath();g.arc(q.x,q.y,3,0,7);g.fill()}
+  g.strokeStyle='#4fd8f0';g.lineWidth=3;g.beginPath();g.arc(h.c.x,h.c.y,h.pinch?8:13,0,7);g.stroke();
+  if(h.prog){g.lineWidth=5;g.beginPath();g.arc(h.c.x,h.c.y,20,-1.57,-1.57+h.prog*6.283);g.stroke()}
+  g.fillStyle='#4fd8f0';g.beginPath();g.arc(p[0].x,p[0].y+18,12,0,7);g.fill();
+  g.fillStyle='#000';g.font='bold 13px system-ui';g.textAlign='center';g.fillText(h.id,p[0].x,p[0].y+23);
+ }
 }
-function drawEye(ew,eh,t){
- const vw=cam.videoWidth,vh=cam.videoHeight;
- if(vw){const s=Math.max(ew/vw,eh/vh);ctx.drawImage(cam,(ew-vw*s)/2,(eh-vh*s)/2,vw*s,vh*s)}
- panels.forEach(p=>drawPanel(p,ew,eh));
- if(menu)ITEMS.forEach((it,k)=>{const p=itemPos(k,ew,eh),h=hover===it.k;
-  ctx.fillStyle=it.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r*(h?1.25:1),0,7);ctx.fill();
-  if(h){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke()}
-  ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`700 ${p.r*.8}px system-ui`;ctx.fillText(it.i,p.x,p.y);
-  ctx.font='600 12px system-ui';ctx.fillText(it.l,p.x,p.y+p.r*1.55);ctx.textAlign='left'});
- if(hand&&window.HAND_CONNECTIONS){const P=hand.map(l=>{const v=toView(l,ew,eh);return[v.x*ew,v.y*eh]});
-  ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=2;ctx.beginPath();HAND_CONNECTIONS.forEach(([a,b])=>{ctx.moveTo(...P[a]);ctx.lineTo(...P[b])});ctx.stroke();
-  ctx.fillStyle='#fff';P.forEach(p=>{ctx.beginPath();ctx.arc(p[0],p[1],3,0,7);ctx.fill()})}
- if(cur){const x=cur.x*ew,y=cur.y*eh;ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,pinch?9:14,0,7);ctx.stroke();
-  if(pinch){ctx.fillStyle='#8b7cff';ctx.fill()}
-  if(palmT){ctx.strokeStyle='#8b7cff';ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,y,22,-Math.PI/2,-Math.PI/2+Math.min(1,(t-palmT)/700)*2*Math.PI);ctx.stroke()}}
+function frame(now){
+ requestAnimationFrame(frame);
+ view.y+=wrap(raw.y-(base??raw.y)-view.y)*.3;view.p+=(raw.p-view.p)*.3;view.r+=wrap(raw.r-view.r)*.3;
+ const ppd=W/65,a=view.r*R,fit=Math.min(1,H/480);
+ for(const w of wins){const s=S.w[w.id];if(!s.open)continue;
+  if(w.classList.contains('full')){w.style.transform=`translate(${W/2}px,${H/2}px) translate(-50%,-50%)`;continue}
+  const dx=wrap(s.y-view.y)*ppd,dy=(view.p-s.p)*ppd;
+  w.style.transform=`translate(${W/2+dx*Math.cos(a)-dy*Math.sin(a)}px,${H/2+dx*Math.sin(a)+dy*Math.cos(a)}px) translate(-50%,-50%) rotate(${view.r}deg) scale(${s.s*fit})`}
+ try{detect(now);paint()}catch(e){console.error(e)}
 }
-function draw(t){ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
- for(const[ex,ey,ew,eh]of eyes()){ctx.save();ctx.beginPath();ctx.rect(ex,ey,ew,eh);ctx.clip();ctx.translate(ex,ey);drawEye(ew,eh,t);ctx.restore()}
- if(vr){ctx.fillStyle='#000';ctx.fillRect(W/2-2,0,4,H)}
- panels.forEach(p=>{if(!p.el)return;const f=p.el.querySelector('iframe'),ew=vr?W/2:W;
-  const place=(el,ox)=>Object.assign(el.style,{display:'flex',left:ox+p.x*ew+'px',top:p.y*H+34+'px',width:p.w*ew+'px',height:p.h*H-34+'px'});
-  place(p.el,0);
-  if(vr&&p.k==='yt'&&f.src){if(!p.tw){p.tw=document.createElement('div');p.tw.className='fr';p.tw.innerHTML='<iframe allow="autoplay; encrypted-media"></iframe>';p.tw.firstChild.src=f.src.replace('mute=0','mute=1');document.body.appendChild(p.tw)}place(p.tw,W/2)}
-  else if(p.tw){p.tw.remove();p.tw=null}
-  if(vr&&p.k==='sp')p.el.style.display='none'});
-}
-function loop(t){requestAnimationFrame(loop);
- if(!busy&&cam.readyState>=2&&t-lastSend>45){busy=true;lastSend=t;const sh=Math.round(480*cam.videoHeight/cam.videoWidth);if(sc.height!==sh){sc.width=480;sc.height=sh}sx.drawImage(cam,0,0,480,sh);hands.send({image:sc}).catch(()=>{}).finally(()=>busy=false)}
- update(t);draw(t)}
-function setVR(on){vr=on;document.body.classList.toggle('vr',vr);document.getElementById('vrBtn').textContent=vr?'Exit VR':'VR mode';
- if(vr){document.documentElement.requestFullscreen?.().then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}}
-document.getElementById('vrBtn').onclick=()=>setVR(!vr);
-const fs=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
-document.getElementById('fsBtn').onclick=fs;
-document.getElementById('menuBtn').onclick=()=>{menu=menu?null:{x:.5,y:.5}};
-cv.addEventListener('pointerdown',e=>{if(!menu)return;const[, ,ew,eh]=eyes()[0],x=e.clientX%ew,y=e.clientY;
- ITEMS.forEach((it,k)=>{const p=itemPos(k,ew,eh);if(Math.hypot(x-p.x,y-p.y)<p.r*1.4)hover=it.k});if(hover)act(hover);menu=null;hover=null});
-document.getElementById('go').onclick=async()=>{
- fs();try{cam.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
-  await cam.play();document.getElementById('start').remove();st.textContent='Loading hand tracking…';requestAnimationFrame(loop)}
- catch(e){st.textContent='Camera blocked. Open this page over HTTPS and allow camera access.'}
+setInterval(()=>{const d=new Date();$('#time').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});$('#date').textContent=d.toDateString()},1000);
+document.addEventListener('visibilitychange',()=>{if(ready)document.hidden?yt.pauseVideo():S.w.yt.open&&yt.playVideo()});
+
+$('#go').onclick=async()=>{
+ const motion=window.DeviceOrientationEvent?.requestPermission?.().catch(()=>{});
+ try{cam.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:960},height:{ideal:540}}});await cam.play()}
+ catch(e){return toast('Camera blocked. Allow it in site settings, using an https link.')}
+ await motion;$('#start').remove();cards();
+ const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s);
+ requestAnimationFrame(frame);toast(saved?'Welcome back. Loading hands…':'Loading hand tracking…');
+ try{
+  const base_='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  const V=await import(base_+'/vision_bundle.mjs'),files=await V.FilesetResolver.forVisionTasks(base_+'/wasm');
+  const make=delegate=>V.HandLandmarker.createFromOptions(files,{runningMode:'VIDEO',numHands:2,baseOptions:{delegate,modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'}});
+  lm=await make('GPU').catch(()=>make('CPU'));toast(saved?'Welcome back':'Hands ready');
+ }catch(e){toast('Hand tracking failed to load. Check internet and reload.')}
 };
-</script>
-</body></html>
+</script></body></html>
