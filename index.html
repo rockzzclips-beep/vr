@@ -16,7 +16,7 @@ button{font:600 16px system-ui,sans-serif;border:0;border-radius:14px;padding:13
 #bar button{padding:9px 13px;font-size:14px;background:rgba(20,18,40,.6);backdrop-filter:blur(8px)}
 #status{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:6;font-size:13px;color:#d8d4ff;background:rgba(20,18,40,.6);padding:6px 10px;border-radius:10px}
 .fr{position:fixed;z-index:4;display:flex;flex-direction:column;background:rgba(15,14,30,.85);border-radius:0 0 14px 14px;overflow:hidden}
-.fr input{border:0;padding:9px;font:14px system-ui,sans-serif;background:#26233f;color:#fff;outline:none}
+.fr input{border:0;padding:5px 9px;font:12px system-ui,sans-serif;background:#26233f;color:#fff;outline:none}
 .fr iframe{flex:1;border:0;width:100%}
 </style></head><body>
 <video id="cam" playsinline muted></video>
@@ -31,7 +31,8 @@ button{font:600 16px system-ui,sans-serif;border:0;border-radius:14px;padding:13
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js"></script>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),cam=document.getElementById('cam'),st=document.getElementById('status');
-let W,H,vr=false,hand=null,pinch=false,wasPinch=false,palmT=0,menu=null,hover=null,cur=null,drag=null,busy=false,ready=false;
+let W,H,vr=false,hand=null,pinch=false,wasPinch=false,palmT=0,menu=null,hover=null,cur=null,drag=null,closing=null,busy=false,ready=false,lastSend=0;
+const sc=document.createElement('canvas'),sx=sc.getContext('2d');
 const panels=[];
 const ITEMS=[{k:'yt',l:'YouTube',c:'#ff3b30',i:'▶'},{k:'sp',l:'Spotify',c:'#1db954',i:'♫'},{k:'st',l:'Stocks',c:'#0a84ff',i:'↗'},{k:'cl',l:'Clock',c:'#ff9f0a',i:'◷'},{k:'vr',l:'VR mode',c:'#8b7cff',i:'◎'},{k:'x',l:'Close all',c:'#5a5870',i:'✕'}];
 const NAMES={yt:'YouTube',sp:'Spotify',st:'Stocks (demo data)',cl:'Clock'};
@@ -39,7 +40,7 @@ const TICK={NIFTY:[],RELIANCE:[],TCS:[]};
 for(const k in TICK){let v=100;for(let i=0;i<60;i++){v+=(Math.random()-.48)*2;TICK[k].push(v)}}
 setInterval(()=>{for(const k in TICK){const a=TICK[k];a.push(a[a.length-1]+(Math.random()-.48)*2);a.shift()}},600);
 
-function resize(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
+function resize(){const d=Math.min(devicePixelRatio||1,1.25);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
 addEventListener('resize',resize);resize();
 const eyes=()=>vr?[[0,0,W/2,H],[W/2,0,W/2,H]]:[[0,0,W,H]];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -47,9 +48,9 @@ function toView(l,ew,eh){const vw=cam.videoWidth||1,vh=cam.videoHeight||1,s=Math
 
 const hands=new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${f}`});
 hands.setOptions({maxNumHands:1,modelComplexity:0,minDetectionConfidence:.6,minTrackingConfidence:.5});
-hands.onResults(r=>{if(!ready){ready=true;st.textContent='Show your hand to the camera'}hand=r.multiHandLandmarks&&r.multiHandLandmarks[0]||null});
+hands.onResults(r=>{if(!ready){ready=true;st.textContent='Show your hand to the camera'}hand=r.multiHandLandmarks&&r.multiHandLandmarks[0]||null;st.textContent=hand?'Pinch on a window to grab it':'Show your hand to the camera'});
 
-function gestures(L){const s=dist(L[0],L[9]),pr=dist(L[4],L[8])/s;pinch=pinch?pr<.45:pr<.28;
+function gestures(L){const s=dist(L[0],L[9]),pr=dist(L[4],L[8])/s;pinch=pinch?pr<.5:pr<.33;
 return pr>.6&&[8,12,16,20].every(i=>dist(L[i],L[0])>dist(L[i-2],L[0])*1.12)}
 
 function itemPos(k,ew,eh){const m=Math.min(ew,eh),R=.24*m,a=-Math.PI/2+k*2*Math.PI/ITEMS.length;return{x:menu.x*ew+Math.cos(a)*R,y:menu.y*eh+Math.sin(a)*R,r:.06*m}}
@@ -58,29 +59,34 @@ function act(k){
  if(k==='vr')return setVR(!vr);
  if(k==='x'){panels.splice(0).forEach(p=>p.el&&p.el.remove());return}
  if(panels.some(p=>p.k===k))return;
- const n=panels.length,p={k,x:.08+n*.06,y:.12+n*.08,w:.44,h:k==='cl'?.22:.36};
+ const n=panels.length,p={k,x:.06+n*.05,y:.1+n*.06,w:k==='yt'?.6:.44,h:k==='cl'?.22:k==='yt'?.62:.36};
  if(k==='yt'||k==='sp')p.el=frame(k);panels.push(p);
 }
 function frame(k){const d=document.createElement('div');d.className='fr';
  d.innerHTML=`<input placeholder="Paste a ${k==='yt'?'YouTube':'Spotify'} link"><iframe allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
- d.querySelector('input').onchange=e=>{const v=e.target.value,f=d.querySelector('iframe');let m;
+ const inp=d.querySelector('input'),f=d.querySelector('iframe');
+ const load=v=>{let m;
   if(k==='yt'&&(m=v.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/)))f.src=`https://www.youtube.com/embed/${m[1]}?autoplay=1&mute=1&playsinline=1`;
   else if(k==='sp'&&(m=v.match(/open\.spotify\.com\/(?:intl-\w+\/)?(track|album|playlist|artist|episode|show)\/(\w+)/)))f.src=`https://open.spotify.com/embed/${m[1]}/${m[2]}`;
-  else e.target.value='',e.target.placeholder='That link wasn’t recognised – try again'};
+  else{inp.value='';inp.placeholder='That link wasn’t recognised – try again';return}
+  inp.value=v;try{localStorage.setItem('link_'+k,v)}catch(e){}};
+ inp.onchange=e=>load(e.target.value);
+ try{const s=localStorage.getItem('link_'+k);if(s)load(s)}catch(e){}
  document.body.appendChild(d);return d}
 
 function update(t){
  const[, ,ew,eh]=eyes()[0];
  if(!hand){cur=null;palmT=0;drag=null;pinch=wasPinch=false;return}
- const open=gestures(hand),tip=toView(hand[8],ew,eh),palm=toView(hand[9],ew,eh);
+ const open=gestures(hand),tip=toView({x:(hand[4].x+hand[8].x)/2,y:(hand[4].y+hand[8].y)/2},ew,eh),palm=toView(hand[9],ew,eh);
  cur=cur?{x:cur.x+(tip.x-cur.x)*.5,y:cur.y+(tip.y-cur.y)*.5}:tip;
  if(open&&!menu){palmT=palmT||t;if(t-palmT>700){menu={x:Math.min(.8,Math.max(.2,palm.x)),y:Math.min(.75,Math.max(.25,palm.y))};palmT=0}}else palmT=0;
  const down=pinch&&!wasPinch,up=!pinch&&wasPinch;wasPinch=pinch;
  const cx=cur.x*ew,cy=cur.y*eh;hover=null;
  if(menu){ITEMS.forEach((it,k)=>{const p=itemPos(k,ew,eh);if(Math.hypot(cx-p.x,cy-p.y)<p.r*1.4)hover=it.k});
   if(down){if(hover)act(hover);menu=null}}
- else if(down){for(let i=panels.length-1;i>=0;i--){const p=panels[i],x=p.x*ew,y=p.y*eh,w=p.w*ew;
-  if(cx>x&&cx<x+w&&cy>y&&cy<y+34){if(cx>x+w-38){p.el&&p.el.remove();panels.splice(i,1)}else drag={p,dx:cur.x-p.x,dy:cur.y-p.y};break}}}
+ else if(down){for(let i=panels.length-1;i>=0;i--){const p=panels[i],x=p.x*ew,y=p.y*eh,w=p.w*ew,h=p.h*eh;
+  if(cx>x-20&&cx<x+w+20&&cy>y-20&&cy<y+h+20){if(cx>x+w-50&&cy<y+44)closing=p;else drag={p,dx:cur.x-p.x,dy:cur.y-p.y};break}}}
+ if(up&&closing){const x=closing.x*ew,y=closing.y*eh,w=closing.w*ew;if(cx>x+w-60&&cy<y+54){closing.el&&closing.el.remove();panels.splice(panels.indexOf(closing),1)}closing=null}
  if(drag&&pinch){drag.p.x=cur.x-drag.dx;drag.p.y=cur.y-drag.dy}
  if(up)drag=null;
 }
@@ -89,7 +95,7 @@ function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
 function drawPanel(p,ew,eh){
  const x=p.x*ew,y=p.y*eh,w=p.w*ew,h=p.h*eh;
  ctx.fillStyle='rgba(15,14,30,.78)';rr(x,y,w,h,14);ctx.fill();
- ctx.fillStyle='rgba(139,124,255,.9)';rr(x,y,w,34,[14,14,0,0]);ctx.fill();
+ ctx.fillStyle=drag&&drag.p===p?'#c4bbff':'rgba(139,124,255,.9)';rr(x,y,w,34,[14,14,0,0]);ctx.fill();
  ctx.fillStyle='#fff';ctx.font='600 14px system-ui';ctx.textBaseline='middle';ctx.fillText(NAMES[p.k],x+12,y+17);ctx.fillText('✕',x+w-26,y+17);
  if(p.k==='cl'){const d=new Date();ctx.font=`700 ${Math.min(h*.38,w*.2)}px system-ui`;ctx.fillText(d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'}),x+14,y+34+(h-34)*.45);
   ctx.font='14px system-ui';ctx.fillStyle='#c9c4ef';ctx.fillText(d.toDateString(),x+14,y+h-18)}
@@ -121,7 +127,7 @@ function draw(t){ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
  panels.forEach(p=>{if(!p.el)return;p.el.style.display=vr?'none':'flex';if(!vr)Object.assign(p.el.style,{left:p.x*W+'px',top:p.y*H+34+'px',width:p.w*W+'px',height:p.h*H-34+'px'})});
 }
 function loop(t){requestAnimationFrame(loop);
- if(!busy&&cam.readyState>=2){busy=true;hands.send({image:cam}).catch(()=>{}).finally(()=>busy=false)}
+ if(!busy&&cam.readyState>=2&&t-lastSend>45){busy=true;lastSend=t;const sh=Math.round(320*cam.videoHeight/cam.videoWidth);if(sc.height!==sh){sc.width=320;sc.height=sh}sx.drawImage(cam,0,0,320,sh);hands.send({image:sc}).catch(()=>{}).finally(()=>busy=false)}
  update(t);draw(t)}
 function setVR(on){vr=on;document.getElementById('vrBtn').textContent=vr?'Exit VR':'VR mode';
  if(vr){document.documentElement.requestFullscreen?.().then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}}
