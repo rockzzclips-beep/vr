@@ -10,7 +10,7 @@ html,body{height:100%;overflow:hidden;background:#000;touch-action:none}
 #cam{object-fit:cover}#hc{z-index:50;pointer-events:none}
 button{background:#3a3a3ee6;border:0;border-radius:20px;padding:9px 13px;font-size:13px}
 button.hot{background:var(--c);color:#000}
-.w{position:fixed;left:0;top:0;width:380px;padding:10px;border-radius:18px;background:rgb(28 28 32/var(--op));will-change:transform}
+.w{position:fixed;left:0;top:0;width:380px;padding:10px;border-radius:18px;background:rgb(28 28 32/var(--op));}
 .w.off{display:none}
 .tools{position:absolute;right:0;top:-44px;display:flex;gap:6px}
 .tools button{width:38px;height:38px;padding:0;font-size:19px}
@@ -53,7 +53,7 @@ textarea{width:100%;height:150px;background:#fff1;border:0;border-radius:10px;pa
 #kb{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:28;display:none;width:min(620px,96vw);background:#10131ce6;padding:8px;border-radius:18px}
 #kb div{display:flex;gap:4px;justify-content:center;margin-top:4px}#kb button{flex:1;height:min(44px,11vh);padding:0;border-radius:9px;font-size:16px}#kbt{min-height:20px;font-size:17px}
 .full .top{height:auto}.full #res{display:none}.full #screen,.vr #screen{aspect-ratio:16/9}.vr .top{height:auto}
-.w{background:linear-gradient(160deg,rgb(66 56 120/var(--op)),rgb(14 16 30/var(--op)) 55%);box-shadow:none;border-radius:22px;will-change:transform}
+.w{background:linear-gradient(160deg,rgb(66 56 120/var(--op)),rgb(14 16 30/var(--op)) 55%);box-shadow:none;border-radius:22px;}
 .w.grab{border:2px solid var(--c)}h5{display:flex;gap:7px;align-items:center;font-size:13px;margin-bottom:8px}.ic{width:20px;height:20px;border-radius:5px;font-style:normal;font-size:17px;line-height:20px}
 button{background:#ffffff26}button.hot{background:var(--c)}
 #menu button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:64px;font-size:11px;background:#ffffff1c}#menu .ic{width:30px;height:30px;font-size:25px;line-height:30px}
@@ -67,7 +67,7 @@ button{background:#ffffff26}button.hot{background:var(--c)}
 .vr #menu{left:25%;transform:translate(-50%,-50%) scale(.5)}.vr #menu2{transform:translate(-50%,-50%) scale(.5)}
 .vr #menu [data-app]:not([data-app=yt]),.vr #menu2 [data-app]:not([data-app=yt]){display:none}.vr #side{display:none}
 .vr #draw{left:25%;bottom:25%;transform:translateX(-50%) scale(.5);transform-origin:50% 100%}
-.w.grab{transition:transform .08s linear}.tools [data-a=pin].on{background:#ff9100}
+#fps{position:fixed;left:8px;bottom:4px;z-index:55;font-size:11px;pointer-events:none;text-shadow:0 0 3px #000}.tools [data-a=pin].on{background:#ff9100}
 </style><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"></head><body>
 <video id="cam" playsinline muted autoplay></video><video class="eye" muted playsinline></video><video class="eye" muted playsinline></video>
 
@@ -88,12 +88,12 @@ button{background:#ffffff26}button.hot{background:var(--c)}
 <div class="w" id="map" data-name="Maps"><div class="f" id="leaf"></div><div class="row"><button data-m="z1">Zoom in</button><button data-m="z-1">Zoom out</button><button data-m="l">◀</button><button data-m="u">▲</button><button data-m="d">▼</button><button data-m="r">▶</button><button data-a="touch">Touch</button></div></div>
 <div class="w" id="wx" data-name="Weather" style="width:300px"><h2 id="now">Loading…</h2><p id="place"></p><div class="row" id="hours"></div></div>
 <div class="w" id="note" data-name="Notes" style="width:300px"><textarea placeholder="Type a note"></textarea></div>
-<div class="w" id="set" data-name="Settings" style="width:280px"><h4>Settings</h4><div class="row"><button data-a="lite">Lite mode</button><button data-a="bones">Skeleton</button><button data-a="key">YouTube search key</button><button data-a="vr">VR mode</button></div><p>Hand cut-out size</p><input type="range" id="cut" min="70" max="150" aria-label="Hand cut-out size"></div>
+<div class="w" id="set" data-name="Settings" style="width:280px"><h4>Settings</h4><div class="row"><button data-a="lite">Lite mode</button><button data-a="bones">Skeleton</button><button data-a="key">YouTube search key</button><button data-a="vr">VR mode</button><button data-a="meter">Speed meter</button><button data-a="cpu">Switch CPU/GPU</button></div><p>Hand cut-out size</p><input type="range" id="cut" min="70" max="150" aria-label="Hand cut-out size"></div>
 <div class="w2 w" id="yt2"><div class="screen2" style="aspect-ratio:16/9;background:#000"><div id="player2"></div></div></div>
 <div id="draw"><input type="color" aria-label="Custom colour" id="pick" value="#7c4dff"><button data-a="neon" class="sel">Neon</button><button data-a="marker">Marker</button><button data-a="rain">Rainbow</button><button data-a="erase">Eraser</button><button data-a="size">Size M</button><button data-a="undo">Undo</button><button data-a="clear">Clear</button><button data-a="done">Done</button></div>
 <div id="kb"><p id="kbt"></p></div>
 <div id="side"><button data-a="fs">Full screen</button><button data-a="vr" id="exit">Exit VR</button><button data-a="menu">Menu</button><button data-a="sound">Sound</button><button data-a="center">Recenter</button><button data-a="reset">Reset layout</button><input id="op" type="range" min="0.4" max="1" step="0.05" aria-label="Window opacity"></div>
-<div id="menu"></div><div id="toast"></div><canvas id="hc"></canvas>
+<div id="menu"></div><div id="fps"></div><div id="toast"></div><canvas id="hc"></canvas>
 <div id="start"><h2>Phone AR Desk</h2><p>Turn your phone sideways, then allow camera and motion.</p><button id="go">Start</button><p id="why" role="status"></p></div>
 
 <script>
@@ -108,7 +108,7 @@ for(const k of ['spot','stock','map','wx','note','set'])DEF[k]={y:0,p:0,s:.9,ope
 let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch{}
 const S=Object.assign({op:.75,vid:BBB,rec:[]},saved);S.w=Object.assign(structuredClone(DEF),S.w);S.d??=[];
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-let W,H,tt;const Q=.7;const resize=()=>{W=innerWidth;H=innerHeight;cv.width=W*Q;cv.height=H*Q;off.width=W*Q/2;off.height=H*Q/2};resize();addEventListener('resize',resize);
+let W,H,tt;const Q=Math.min(1.5,devicePixelRatio||1);const resize=()=>{W=innerWidth;H=innerHeight;cv.width=W*Q;cv.height=H*Q;off.width=W*Q/2;off.height=H*Q/2};resize();addEventListener('resize',resize);
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>t.style.opacity=0,2500)};
 
 /* gyroscope: camera yaw, pitch and roll */
@@ -185,6 +185,8 @@ items.forEach((w,i)=>{const b=document.createElement('button');
 function act(b,real){
  const w=b.closest('.w'),a=b.dataset.a;
  if(extra(b,a,real))return;
+ if(a==='meter'){S.meter=!S.meter;return save()}
+ if(a==='cpu'){S.cpu=!S.cpu;S.meter=true;save();toast('Restarting…');return setTimeout(()=>location.reload(),600)}
  if(a==='pin'){const t=S.w[w.id];t.lock=!t.lock;b.classList.toggle('on',t.lock);save();return toast(t.lock?'Window locked':'Window unlocked')}
  if(a==='bubbles'||a==='catch'){menu.style.display='none';return play(game?.type===a?null:a)}
  if(a==='voice'){menu.style.display='none';return listen()}
@@ -321,7 +323,7 @@ const cover=w=>{const k=Math.max(W/cam.videoWidth,H/cam.videoHeight),vw=cam.vide
 function engine(post){let lm;return async d=>{
  if(d.model){try{const B='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',V=await import(B+'/vision_bundle.mjs'),f=await V.FilesetResolver.forVisionTasks(B+'/wasm');
    const mk=delegate=>V.HandLandmarker.createFromOptions(f,{runningMode:'VIDEO',numHands:2,minTrackingConfidence:.4,baseOptions:{delegate,modelAssetBuffer:new Uint8Array(d.model.slice(0))}});
-   lm=await mk('GPU').catch(()=>mk('CPU'));post({ready:1})}catch(x){post({err:String(x)})}return}
+   lm=d.cpu?await mk('CPU'):await mk('GPU').catch(()=>mk('CPU'));post({ready:1})}catch(x){post({err:String(x)})}return}
  let r;try{r=lm.detectForVideo(d.frame,d.t)}catch{}d.frame.close();post({landmarks:r?.landmarks||[],handednesses:r?.handednesses||[]})}}
 const MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 let send,busy=false,sentAt=0;
@@ -334,7 +336,7 @@ async function boot(inWorker=true){
   const got=m=>{if(m.ready){lm=true;status('Start ✓ hands ready');if(!$('#go'))toast('Hands ready')}else if(m.err){if(inWorker)boot(false);else toast('Hand tracking failed to load. Reload.')}else{busy=false;result(m)}};
   if(inWorker){const wk=new Worker(URL.createObjectURL(new Blob([`const run=(${engine})(m=>postMessage(m));onmessage=e=>run(e.data)`],{type:'text/javascript'})));wk.onmessage=e=>got(e.data);wk.onerror=()=>{wk.terminate();boot(false)};send=(m,t)=>wk.postMessage(m,t)}
   else send=engine(got);
-  send({model},[]);
+  send({model,cpu:S.cpu},[]);
  }catch{status('Start');toast('Hand model did not download. Check internet and reload.')}
 }
 async function detect(now){
@@ -342,7 +344,9 @@ async function detect(now){
  busy=true;sentAt=now;lastT=cam.currentTime;
  try{const frame=await createImageBitmap(cam,{resizeWidth:256,resizeHeight:Math.round(256*cam.videoHeight/cam.videoWidth),resizeQuality:'low'});send({frame,t:now},[frame])}catch{busy=false}
 }
-function result(res){
+let tracked=0,drawn=0,since=0;
+function meter(now){drawn++;if(now-since<1000)return;const k=1000/(now-since);$('#fps').textContent=S.meter?`Screen ${Math.round(drawn*k)} fps · Hands ${Math.round(tracked*k)} fps · ${S.cpu?'CPU':'GPU'}`:'';since=now;drawn=tracked=0}
+function result(res){tracked++;
  const now=performance.now(),[ox,oy,vw,vh]=cover(W),seen=new Set();
  if(now-sentAt>110&&gap<50)gap=50;
  res.landmarks.forEach((pts,i)=>{
@@ -355,7 +359,7 @@ function result(res){
  hands=Object.values(state);two();
 }
 /* short prediction hides camera-to-result delay */
-function predict(){const now=performance.now();for(const h of hands){const t=Math.min(90,now-h.seen+30);h.ps=Math.max(dist(h.p[0],h.p[9]),dist(h.p[5],h.p[17])*1.4);h.d=h.p.map((q,j)=>({x:q.x+h.vel[j].x*t,y:q.y+h.vel[j].y*t}))}}
+function predict(){const now=performance.now();for(const h of hands){const t=Math.min(90,now-h.seen+30);h.ps=Math.max(dist(h.p[0],h.p[9]),dist(h.p[5],h.p[17])*1.4);const o=h.d;h.d=h.p.map((q,j)=>{const x=q.x+h.vel[j].x*t*.7,y=q.y+h.vel[j].y*t*.7;return o?{x:o[j].x+(x-o[j].x)*.5,y:o[j].y+(y-o[j].y)*.5}:{x,y}})}}
 boot();
 
 function gesture(h,now){
@@ -459,15 +463,18 @@ function skeleton(){
 let painted=0;
 function frame(now){
  requestAnimationFrame(frame);
- view.y+=wrap(raw.y-(base??raw.y)-view.y)*.3;view.p+=(raw.p-view.p)*.3;view.r+=wrap(raw.r-view.r)*.3;
+ const ease=d=>Math.min(.5,.07+Math.abs(d)*.08);
+ const ey=wrap(raw.y-(base??raw.y)-view.y),ep=raw.p-view.p;view.y+=ey*ease(ey);view.p+=ep*ease(ep);view.r+=wrap((Math.abs(raw.r)<4?0:raw.r)-view.r)*.2;if(Math.abs(view.r)<.3)view.r=0;
  const ppd=W/65,a=view.r*R,fit=Math.min(1.15,H/295);
- for(const w of wins){const s=S.w[w.id];if(!s.open)continue;
+ for(const w of wins){const t=S.w[w.id];if(!t.open){w.cur=null;continue}
+  const s=w.cur??={y:t.y,p:t.p,s:t.s};s.y+=wrap(t.y-s.y)*.35;s.p+=(t.p-s.p)*.35;s.s+=(t.s-s.s)*.35;
   if(w.classList.contains('full')){w.style.transform=`translate(${W/2}px,${H/2}px) translate(-50%,-50%)`;continue}
   const dx=wrap(s.y-view.y)*ppd,dy=(view.p-s.p)*ppd;
+  w.style.visibility=!vr&&(Math.abs(dx)>W||Math.abs(dy)>H*1.3)?'hidden':'';
   w.style.transform=`translate(${W/2+dx*Math.cos(a)-dy*Math.sin(a)}px,${H/2+dx*Math.sin(a)+dy*Math.cos(a)}px) translate(-50%,-50%) rotate(${view.r}deg) scale(${s.s*fit})`;
   if(vr&&w.id==='yt'){const px=(W/2+dx*Math.cos(a)-dy*Math.sin(a))/2,py=(H/2+dx*Math.sin(a)+dy*Math.cos(a))/2+H/4;
    for(const[el,x]of[[w,0],[yt2w,W/2]])el.style.transform=`translate(${px+x}px,${py}px) translate(-50%,-50%) rotate(${view.r}deg) scale(${s.s*fit/2})`}}
- try{detect(now);if(now-painted>30){painted=now;paint()}}catch(e){console.error(e)}
+ try{detect(now);paint();meter(now)}catch(e){console.error(e)}
 }
 setInterval(()=>{const d=new Date();$('#time').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});$('#date').textContent=d.toDateString()},1000);
 document.addEventListener('visibilitychange',()=>{if(ready)document.hidden?yt.pauseVideo():S.w.yt.open&&yt.playVideo()});
@@ -482,10 +489,10 @@ $('#go').onclick=async()=>{
  try{
   if(!navigator.mediaDevices?.getUserMedia)throw{name:'This browser has no camera access. Open the https link in Chrome or Safari.'};
   const ask=video=>navigator.mediaDevices.getUserMedia({video});
-  cam.srcObject=await ask({facingMode:'environment',width:{ideal:640},height:{ideal:360}}).catch(e=>{if(e.name==='NotAllowedError')throw e;return ask(true)});
+  cam.srcObject=await ask({facingMode:'environment',width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}}).catch(e=>{if(e.name==='NotAllowedError')throw e;return ask(true)});
   cam.play().catch(()=>addEventListener('pointerdown',()=>cam.play(),{once:true}));
  }catch(e){clearTimeout(slow);starting=false;return say('Camera error: '+e.name+(e.name==='NotAllowedError'?'. Allow Camera in site settings, then tap Start again.':''))}
- clearTimeout(slow);$('#start').remove();goFull();
+ clearTimeout(slow);cam.srcObject.getVideoTracks()[0].applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});$('#start').remove();goFull();
  cards();wins.forEach(w=>S.w[w.id].open&&hook(w.id,true));
  const lj=document.createElement('script');lj.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';lj.onload=()=>S.w.map.open&&hook('map',true);document.head.append(lj);
  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s);
